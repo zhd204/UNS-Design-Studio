@@ -117,17 +117,25 @@ MQTT Explorer and the UNS Live View connect through Docker, so they use `mosquit
 
 ## Quick start (local)
 
-Requires Python 3.10+ and Docker (for the MQTT broker).
+> New here? [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) walks through this step by step, with checks and fixes for common problems.
+
+Requires Python 3.10+, Node.js 20.19+ (to build the web UI) and Docker (for the MQTT broker).
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+# Build the web UI (once, and again after changes in ui/)
+(cd ui && npm ci && npm run build)
 # Start Mosquitto broker
-docker run -d --name mosquitto -p 1883:1883 -p 8083:8083 \
+docker run -d --name mosquitto -p 127.0.0.1:1883:1883 -p 127.0.0.1:8083:8083 \
   -v "$(pwd)/.devcontainer/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" \
   eclipse-mosquitto:2
 # Start the dashboard
 python app.py
 ```
+
+Without the UI build, `http://localhost:5000` returns Not Found; only the older dashboard at `/classic` works.
 
 Open `http://localhost:5000`. Use the UI to start the OPC-UA server, plants, and bridge.
 
@@ -162,6 +170,8 @@ bash start_dashboard.sh
 docker compose up -d --build
 docker compose logs -f
 ```
+
+This does not include an MQTT broker. To add one, see [Docker with a broker](docs/GETTING_STARTED.md#alternative-run-everything-in-docker).
 
 The local Compose build tags the image as `uns-design-studio:2.0`. Runtime state is stored in the `uns-design-studio-data` Docker volume.
 
