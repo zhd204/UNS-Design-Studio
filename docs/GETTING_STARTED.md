@@ -164,6 +164,52 @@ python app.py
 
 The app saves its state in the project folder, so Git will show changes to files such as `uns_config.json` and `sim_state.json`. Commit them only if you want them to become the defaults.
 
+## See which program is using a port
+
+Two programs on the same computer can't use the same port. If the app stops with `Address already in use`, something already has it, often a copy of the app that is still running.
+
+| Port | Used by |
+|---|---|
+| 5000 | Dashboard |
+| 4840 | OPC-UA server |
+| 9999 | Fault injection |
+| 1883, 8083 | MQTT broker |
+| 4841 and up | PLC simulators, if you create any |
+
+**1. Find the program.** This checks one port:
+
+```bash
+lsof -nP -iTCP:5000 -sTCP:LISTEN
+```
+
+This checks all of them:
+
+```bash
+lsof -nP -iTCP:5000,4840,9999,1883,8083,4841 -sTCP:LISTEN
+```
+
+No output means the ports are free. Otherwise, `COMMAND` is the program and `PID` is its process ID. The broker's ports are listed under Docker's name, not `mosquitto`.
+
+**2. Check what it is,** using the number you found in place of `PID`:
+
+```bash
+ps -o pid,stat,command -p PID
+```
+
+**3. If it is an old copy of this app** (`python app.py`), ask it to quit:
+
+```bash
+kill PID
+```
+
+If `STAT` starts with `T`, the app was paused with **Ctrl+Z**, so wake it up to let it quit:
+
+```bash
+kill -CONT PID
+```
+
+The PID changes each time the app starts, so look it up again every time. To avoid this, stop the app with **Ctrl+C**. If you press **Ctrl+Z** by accident, type `fg` and then press **Ctrl+C**.
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -171,6 +217,7 @@ The app saves its state in the project folder, so Git will show changes to files
 | `command not found: docker` on a Mac, though Docker Desktop is installed | Run `export PATH="$PATH:$HOME/.docker/bin"`. Add the same line to `~/.zshrc` to keep it. |
 | `Cannot connect to the Docker daemon` | Open Docker Desktop and wait until it is ready. |
 | The container name `mosquitto` is already in use | It already exists: `docker start mosquitto`. |
+| `Address already in use` | [Find what is using the port](#see-which-program-is-using-a-port), often an old copy of the app. |
 | `http://localhost:5000` says Not Found | Build the web interface (setup step 3). |
 | OPC-UA stops with `value is already a Variant` | `asyncua` 3 is installed. Run `pip install -r requirements.txt` again. |
 | `cryptography` fails to build on an Intel Mac | Use this repository's `requirements.txt`, which selects a version with a prebuilt package. |
